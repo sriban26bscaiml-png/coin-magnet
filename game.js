@@ -634,8 +634,10 @@
     keys.add(e.code);
 
     if (e.code === 'Space') {
-      if (state === 'start' || state === 'gameover') {
+      if (state === 'start' || state === 'gameover' || state === 'victory') {
         startGame();
+      } else if (state === 'levelcomplete') {
+        continueFromLevel1();
       } else if (state === 'playing') {
         triggerSurge();
       }
