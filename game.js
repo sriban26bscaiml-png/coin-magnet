@@ -38,6 +38,7 @@
   const restartBtn = document.getElementById('restartBtn');
   const muteBtn = document.getElementById('muteBtn');
   const pauseBtn = document.getElementById('pauseBtn');
+  const hudRestartBtn = document.getElementById('hudRestartBtn');
 
   const finalScore = document.getElementById('finalScore');
   const finalBest = document.getElementById('finalBest');
@@ -558,9 +559,11 @@
   function togglePause() {
     if (state === 'playing') {
       state = 'paused';
+      pauseBtn.textContent = '▶';
       pauseOverlay.classList.remove('hidden');
     } else if (state === 'paused') {
       state = 'playing';
+      pauseBtn.textContent = '⏸';
       pauseOverlay.classList.add('hidden');
     }
   }
@@ -739,6 +742,7 @@
   restartBtn.addEventListener('click', startGame);
   muteBtn.addEventListener('click', toggleMute);
   pauseBtn.addEventListener('click', togglePause);
+  if (hudRestartBtn) hudRestartBtn.addEventListener('click', startGame);
 
   // ---------- Update Loop ----------
   function update(dt) {
