@@ -6,6 +6,7 @@
   const ctx = canvas.getContext('2d');
 
   const scoreVal = document.getElementById('scoreVal');
+  const coinsHudVal = document.getElementById('coinsHudVal');
   const bestVal = document.getElementById('bestVal');
   const comboVal = document.getElementById('comboVal');
   const comboBar = document.getElementById('comboBar');
@@ -450,19 +451,22 @@
   // ---------- HUD & State Transitions ----------
   function updateHUD() {
     scoreVal.textContent = score.toLocaleString();
+    if (coinsHudVal) coinsHudVal.textContent = coinsCollected.toLocaleString();
     bestVal.textContent = bestScore.toLocaleString();
     comboVal.textContent = `x${combo}`;
     comboBar.style.width = `${Math.max(0, (comboTimer / COMBO_DURATION) * 100)}%`;
     waveVal.textContent = wave;
     if (timerCard && goalCard) {
-      const showL2 = wave === 2 && state === 'playing';
-      timerCard.classList.toggle('hidden', !showL2);
-      goalCard.classList.toggle('hidden', !showL2);
+      const showL2 = wave === 2;
+      goalCard.classList.toggle('hidden', !(showL2 && state === 'playing'));
       if (showL2) {
         const secs = Math.max(0, Math.ceil(level2TimeLeft));
         timerVal.textContent = `${secs}s`;
-        timerVal.classList.toggle('timer-danger', secs <= 10);
+        timerVal.classList.toggle('timer-danger', secs <= 10 && state === 'playing');
         goalVal.textContent = `${level2CoinsCollected}/${LEVEL2_GOAL}`;
+      } else {
+        timerVal.textContent = '∞';
+        timerVal.classList.remove('timer-danger');
       }
     }
     livesVal.textContent = lives > 0 ? '♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)) : '♡♡♡';
