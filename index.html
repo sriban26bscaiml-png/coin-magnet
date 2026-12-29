@@ -168,6 +168,38 @@
         </div>
       </div>
 
+      <!-- Victory Screen Overlay -->
+      <div class="overlay hidden" id="victoryOverlay">
+        <div class="panel">
+          <div class="magnet-badge" aria-hidden="true">👑</div>
+          <h2 class="title small"><span>VICTORY!</span></h2>
+          <p class="subtitle">You conquered both levels and mastered the Coin Magnet!</p>
+          <div class="new-best hidden" id="victoryNewBest">★ NEW HIGH SCORE ★</div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="hud-label">FINAL SCORE</span>
+              <span class="stat-num gold" id="vicScore">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label">BEST</span>
+              <span class="stat-num" id="vicBest">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label">COINS</span>
+              <span class="stat-num cyan" id="vicCoins">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label">TIME BONUS</span>
+              <span class="stat-num purple" id="vicBonus">+0</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="primary-btn" id="vicReplayBtn" type="button">PLAY AGAIN</button>
+            <button class="secondary-btn" id="vicContinueBtn" type="button">ENDLESS MODE</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Pause Overlay -->
       <div class="overlay hidden" id="pauseOverlay">
         <div class="panel compact">

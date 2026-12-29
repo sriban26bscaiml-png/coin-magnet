@@ -21,6 +21,14 @@
 
   const startOverlay = document.getElementById('startOverlay');
   const levelCompleteOverlay = document.getElementById('levelCompleteOverlay');
+  const victoryOverlay = document.getElementById('victoryOverlay');
+  const vicScore = document.getElementById('vicScore');
+  const vicBest = document.getElementById('vicBest');
+  const vicCoins = document.getElementById('vicCoins');
+  const vicBonus = document.getElementById('vicBonus');
+  const victoryNewBest = document.getElementById('victoryNewBest');
+  const vicReplayBtn = document.getElementById('vicReplayBtn');
+  const vicContinueBtn = document.getElementById('vicContinueBtn');
   const continueBtn = document.getElementById('continueBtn');
   const lvlScoreVal = document.getElementById('lvlScoreVal');
   const lvlCoinsVal = document.getElementById('lvlCoinsVal');
@@ -493,10 +501,43 @@
     ensureAudio();
     initGame();
     state = 'playing';
+    pauseBtn.textContent = '⏸';
     startOverlay.classList.add('hidden');
     levelCompleteOverlay.classList.add('hidden');
+    if (victoryOverlay) victoryOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
+  }
+
+  function showVictory(timeBonus) {
+    state = 'victory';
+    score += timeBonus;
+    let isNewBest = false;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(STORAGE_KEY, String(bestScore));
+      isNewBest = true;
+    }
+    vicScore.textContent = score.toLocaleString();
+    vicBest.textContent = bestScore.toLocaleString();
+    vicCoins.textContent = coinsCollected.toLocaleString();
+    vicBonus.textContent = `+${timeBonus}`;
+    victoryNewBest.classList.toggle('hidden', !isNewBest);
+    sfxPowerup();
+    if (victoryOverlay) victoryOverlay.classList.remove('hidden');
+    updateHUD();
+  }
+
+  function continueEndless() {
+    ensureAudio();
+    if (victoryOverlay) victoryOverlay.classList.add('hidden');
+    state = 'playing';
+    wave = 3;
+    waveTimer = 0;
+    player.invuln = 1.4;
+    spawnPopup(width / 2, height * 0.26, 'ENDLESS MODE — WAVE 3!', '#34d399', 26);
+    rings.push({ x: player.x, y: player.y, r: 20, maxR: 320, color: '#34d399', life: 0.7 });
+    updateHUD();
   }
 
   function showLevel1Complete() {
@@ -737,6 +778,8 @@
 
   startBtn.addEventListener('click', startGame);
   if (continueBtn) continueBtn.addEventListener('click', continueFromLevel1);
+  if (vicReplayBtn) vicReplayBtn.addEventListener('click', startGame);
+  if (vicContinueBtn) vicContinueBtn.addEventListener('click', continueEndless);
   resumeBtn.addEventListener('click', togglePause);
   restartPauseBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
@@ -927,13 +970,9 @@
         if (wave === 2) {
           level2CoinsCollected++;
           if (level2CoinsCollected >= LEVEL2_GOAL) {
-            sfxPowerup();
-            wave = 3;
-            waveTimer = 0;
-            score += Math.ceil(level2TimeLeft) * 5;
-            spawnPopup(width / 2, height * 0.26, 'LEVEL 2 COMPLETE! +TIME BONUS', '#34d399', 26);
-            rings.push({ x: player.x, y: player.y, r: 20, maxR: 320, color: '#34d399', life: 0.7 });
-            updateHUD();
+            const timeBonus = Math.ceil(level2TimeLeft) * 5;
+            showVictory(timeBonus);
+            return;
           }
         }
 
