@@ -596,8 +596,8 @@
     }
 
     // Clamp player to arena
-    player.x = Math.min(Math.max(player.x, player.r + 6), width - player.r - 6);
-    player.y = Math.min(Math.max(player.y, player.r + 6), height - player.r - 6);
+    player.x = Math.min(Math.max(player.x, player.r + ARENA_PAD + 4), width - player.r - ARENA_PAD - 4);
+    player.y = Math.min(Math.max(player.y, player.r + ARENA_PAD + 4), height - player.r - ARENA_PAD - 4);
 
     // Spawners
     coinSpawnTimer -= dt;
@@ -787,34 +787,100 @@
   }
 
   // ---------- Render Loop ----------
+  const ARENA_PAD = 14;
+
   function drawBackground() {
-    ctx.fillStyle = '#060a14';
+    // Vibrant multi-stop arcade gradient backdrop
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#1e1b5c');
+    bgGrad.addColorStop(0.5, '#192a66');
+    bgGrad.addColorStop(1, '#2d1457');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle arcade grid
-    const grid = 44;
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.055)';
+    // Colourful ambient glow pools inside the arena
+    const glows = [
+      { x: width * 0.2, y: height * 0.22, r: Math.max(width, height) * 0.42, c: 'rgba(236, 72, 153, 0.18)' },
+      { x: width * 0.82, y: height * 0.25, r: Math.max(width, height) * 0.38, c: 'rgba(34, 211, 238, 0.18)' },
+      { x: width * 0.5, y: height * 0.82, r: Math.max(width, height) * 0.45, c: 'rgba(251, 191, 36, 0.11)' }
+    ];
+    for (const gl of glows) {
+      const g = ctx.createRadialGradient(gl.x, gl.y, 10, gl.x, gl.y, gl.r);
+      g.addColorStop(0, gl.c);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Crisp arcade grid clipped inside the playable arena
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(ARENA_PAD, ARENA_PAD, width - ARENA_PAD * 2, height - ARENA_PAD * 2, 14);
+    ctx.clip();
+
+    const grid = 48;
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.11)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = 0; x <= width; x += grid) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
+    for (let x = ARENA_PAD; x <= width - ARENA_PAD; x += grid) {
+      ctx.moveTo(x, ARENA_PAD);
+      ctx.lineTo(x, height - ARENA_PAD);
     }
-    for (let y = 0; y <= height; y += grid) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
+    for (let y = ARENA_PAD; y <= height - ARENA_PAD; y += grid) {
+      ctx.moveTo(ARENA_PAD, y);
+      ctx.lineTo(width - ARENA_PAD, y);
     }
     ctx.stroke();
 
-    // Soft vignette
-    const grad = ctx.createRadialGradient(
-      width / 2, height / 2, Math.min(width, height) * 0.25,
-      width / 2, height / 2, Math.max(width, height) * 0.72
-    );
-    grad.addColorStop(0, 'rgba(34, 211, 238, 0.03)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
+    // Soft center arcade emblem ring
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, Math.min(width, height) * 0.18, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Clear glowing arena boundary frame
+    ctx.save();
+    const borderGrad = ctx.createLinearGradient(0, 0, width, height);
+    borderGrad.addColorStop(0, '#22d3ee');
+    borderGrad.addColorStop(0.5, '#f472b6');
+    borderGrad.addColorStop(1, '#fbbf24');
+    ctx.strokeStyle = borderGrad;
+    ctx.lineWidth = 4;
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.roundRect(ARENA_PAD, ARENA_PAD, width - ARENA_PAD * 2, height - ARENA_PAD * 2, 14);
+    ctx.stroke();
+
+    // Inner crisp highlight line
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(ARENA_PAD + 4, ARENA_PAD + 4, width - (ARENA_PAD + 4) * 2, height - (ARENA_PAD + 4) * 2, 11);
+    ctx.stroke();
+
+    // Arcade corner brackets
+    const bLen = 22;
+    const p = ARENA_PAD - 2;
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(p, p + bLen); ctx.lineTo(p, p); ctx.lineTo(p + bLen, p);
+    // Top-right
+    ctx.moveTo(width - p - bLen, p); ctx.lineTo(width - p, p); ctx.lineTo(width - p, p + bLen);
+    // Bottom-left
+    ctx.moveTo(p, height - p - bLen); ctx.lineTo(p, height - p); ctx.lineTo(p + bLen, height - p);
+    // Bottom-right
+    ctx.moveTo(width - p - bLen, height - p); ctx.lineTo(width - p, height - p); ctx.lineTo(width - p, height - p - bLen);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   function drawMagnetField() {
