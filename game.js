@@ -1181,45 +1181,77 @@
 
       if (b.warn > 0) {
         const a = 0.35 + Math.sin(gameTime * 22) * 0.3;
-        ctx.strokeStyle = `rgba(244, 63, 94, ${a})`;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${a})`;
         ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
+        ctx.setLineDash([5, 4]);
         ctx.beginPath();
-        ctx.arc(0, 0, b.r + 6, 0, Math.PI * 2);
+        ctx.arc(0, 0, b.r + 10, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 0.45;
       }
 
-      ctx.rotate(b.spin);
-      ctx.shadowColor = '#f43f5e';
-      ctx.shadowBlur = b.warn > 0 ? 4 : 14;
-
-      // Spikes
-      ctx.fillStyle = '#fb7185';
-      for (let k = 0; k < 8; k++) {
-        ctx.rotate(Math.PI / 4);
-        ctx.beginPath();
-        ctx.moveTo(b.r - 3, -3.5);
-        ctx.lineTo(b.r + 5, 0);
-        ctx.lineTo(b.r - 3, 3.5);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Body
-      ctx.fillStyle = '#1e1b2e';
-      ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 2.5;
+      // Pulsing electric aura
+      const pulse = 1 + Math.sin(gameTime * 14 + b.spin) * 0.14;
+      const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, (b.r + 12) * pulse);
+      aura.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+      aura.addColorStop(0.45, 'rgba(56, 189, 248, 0.42)');
+      aura.addColorStop(0.75, 'rgba(168, 85, 247, 0.25)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, 0, b.r - 1, 0, Math.PI * 2);
+      ctx.arc(0, 0, (b.r + 12) * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jagged crackling lightning arcs radiating around the hazard
+      ctx.save();
+      ctx.rotate(b.spin * 1.4);
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = b.warn > 0 ? 4 : 16;
+      const arcCount = 5;
+      for (let k = 0; k < arcCount; k++) {
+        const baseAng = (k / arcCount) * Math.PI * 2;
+        const j1 = Math.sin(gameTime * 32 + k * 2.1) * 4;
+        const j2 = Math.cos(gameTime * 26 + k * 1.7) * 5;
+        ctx.strokeStyle = k % 2 === 0 ? '#fef08a' : '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(baseAng) * 5, Math.sin(baseAng) * 5);
+        ctx.lineTo(
+          Math.cos(baseAng + 0.16) * (b.r + 1) + j1 * 0.4,
+          Math.sin(baseAng + 0.16) * (b.r + 1) + j2 * 0.4
+        );
+        ctx.lineTo(
+          Math.cos(baseAng) * (b.r + 8) + j2 * 0.3,
+          Math.sin(baseAng) * (b.r + 8) - j1 * 0.3
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Dark metallic inner core with neon cyan ring
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r - 3, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Glowing core
-      ctx.fillStyle = '#f43f5e';
+      // Bright electric spark center
+      ctx.fillStyle = '#fef08a';
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
       ctx.fill();
+
+      // Tiny bolt glyph inside core
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚡', 0, 0.5);
 
       ctx.restore();
     }
