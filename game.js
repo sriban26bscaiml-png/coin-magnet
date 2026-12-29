@@ -169,6 +169,7 @@
   let coins = [];
   let bombs = [];
   let powerups = [];
+  let barriers = [];
   let particles = [];
   let popups = [];
   let rings = [];
@@ -220,6 +221,7 @@
     coins = [];
     bombs = [];
     powerups = [];
+    barriers = [];
     particles = [];
     popups = [];
     rings = [];
@@ -518,6 +520,9 @@
       spawnBomb();
     }
 
+    // Spawn moving walls & sliding barriers for Level 2 shifting geometry
+    initLevel2Barriers();
+
     spawnPopup(width / 2, height * 0.24, 'LEVEL 2 — HIGH VOLTAGE!', '#f472b6', 26);
     rings.push({ x: player.x, y: player.y, r: 20, maxR: 280, color: '#f472b6', life: 0.65 });
     updateHUD();
@@ -794,6 +799,14 @@
       player.angle += diff * (1 - Math.exp(-14 * dt));
     }
 
+    // Update moving walls & sliding barriers (Level 2+)
+    if (barriers.length > 0) {
+      updateBarriers();
+      for (const bar of barriers) {
+        resolveCircleBarrier(player, bar, false);
+      }
+    }
+
     // Clamp player to arena
     player.x = Math.min(Math.max(player.x, player.r + ARENA_PAD + 4), width - player.r - ARENA_PAD - 4);
     player.y = Math.min(Math.max(player.y, player.r + ARENA_PAD + 4), height - player.r - ARENA_PAD - 4);
@@ -851,11 +864,14 @@
       c.x += c.vx * dt;
       c.y += c.vy * dt;
 
-      // Soft bounce off walls
+      // Soft bounce off walls & Level 2 sliding barriers
       if (c.x < c.r + 6) { c.x = c.r + 6; c.vx = Math.abs(c.vx); }
       if (c.x > width - c.r - 6) { c.x = width - c.r - 6; c.vx = -Math.abs(c.vx); }
       if (c.y < c.r + 6) { c.y = c.r + 6; c.vy = Math.abs(c.vy); }
       if (c.y > height - c.r - 6) { c.y = height - c.r - 6; c.vy = -Math.abs(c.vy); }
+      for (const bar of barriers) {
+        resolveCircleBarrier(c, bar, true);
+      }
 
       // Accurate collision check (against both magnet body & open poles to prevent fast-coin tunneling)
       const distToCenter = Math.hypot(player.x - c.x, player.y - c.y);
@@ -933,6 +949,9 @@
       if (b.x > width - b.r - 6) { b.x = width - b.r - 6; b.vx = -Math.abs(b.vx); }
       if (b.y < b.r + 6) { b.y = b.r + 6; b.vy = Math.abs(b.vy); }
       if (b.y > height - b.r - 6) { b.y = height - b.r - 6; b.vy = -Math.abs(b.vy); }
+      for (const bar of barriers) {
+        resolveCircleBarrier(b, bar, true);
+      }
 
       // Accurate electrical hazard collision (against magnet body & pole midpoint)
       const hitDistCenter = dist(player.x, player.y, b.x, b.y);
@@ -1002,6 +1021,161 @@
 
   // ---------- Render Loop ----------
   const ARENA_PAD = 14;
+
+  function initLevel2Barriers() {
+    barriers = [
+      // Left vertical sliding wall
+      {
+        baseX: width * 0.28,
+        baseY: height * 0.5,
+        w: 16,
+        h: Math.max(85, height * 0.24),
+        axis: 'y',
+        amp: height * 0.16,
+        speed: 1.35,
+        phase: 0,
+        x: width * 0.28,
+        y: height * 0.5,
+        color: '#a855f7'
+      },
+      // Right vertical sliding wall (opposite phase)
+      {
+        baseX: width * 0.72,
+        baseY: height * 0.5,
+        w: 16,
+        h: Math.max(85, height * 0.24),
+        axis: 'y',
+        amp: height * 0.16,
+        speed: 1.35,
+        phase: Math.PI,
+        x: width * 0.72,
+        y: height * 0.5,
+        color: '#a855f7'
+      },
+      // Top horizontal shifting barrier
+      {
+        baseX: width * 0.5,
+        baseY: height * 0.26,
+        w: Math.max(110, width * 0.18),
+        h: 14,
+        axis: 'x',
+        amp: width * 0.14,
+        speed: 1.6,
+        phase: 0.6,
+        x: width * 0.5,
+        y: height * 0.26,
+        color: '#22d3ee'
+      },
+      // Bottom horizontal shifting barrier (opposite phase)
+      {
+        baseX: width * 0.5,
+        baseY: height * 0.74,
+        w: Math.max(110, width * 0.18),
+        h: 14,
+        axis: 'x',
+        amp: width * 0.14,
+        speed: 1.6,
+        phase: Math.PI + 0.6,
+        x: width * 0.5,
+        y: height * 0.74,
+        color: '#22d3ee'
+      }
+    ];
+  }
+
+  function updateBarriers() {
+    for (const bar of barriers) {
+      const offset = Math.sin(gameTime * bar.speed + bar.phase) * bar.amp;
+      if (bar.axis === 'x') {
+        bar.x = bar.baseX + offset;
+        bar.y = bar.baseY;
+      } else {
+        bar.x = bar.baseX;
+        bar.y = bar.baseY + offset;
+      }
+    }
+  }
+
+  function resolveCircleBarrier(entity, bar, bounce = false) {
+    const left = bar.x - bar.w / 2;
+    const right = bar.x + bar.w / 2;
+    const top = bar.y - bar.h / 2;
+    const bottom = bar.y + bar.h / 2;
+
+    const closestX = Math.max(left, Math.min(entity.x, right));
+    const closestY = Math.max(top, Math.min(entity.y, bottom));
+    const dx = entity.x - closestX;
+    const dy = entity.y - closestY;
+    const dSq = dx * dx + dy * dy;
+
+    if (dSq < entity.r * entity.r) {
+      const d = Math.sqrt(dSq);
+      let nx = 0;
+      let ny = 0;
+      let overlap = 0;
+      if (d > 0.001) {
+        nx = dx / d;
+        ny = dy / d;
+        overlap = entity.r - d;
+      } else {
+        // Fallback push along shortest axis
+        const penX = Math.min(entity.x - left, right - entity.x);
+        const penY = Math.min(entity.y - top, bottom - entity.y);
+        if (penX < penY) {
+          nx = entity.x < bar.x ? -1 : 1;
+          overlap = entity.r + penX;
+        } else {
+          ny = entity.y < bar.y ? -1 : 1;
+          overlap = entity.r + penY;
+        }
+      }
+      entity.x += nx * overlap;
+      entity.y += ny * overlap;
+
+      if (bounce) {
+        const dot = entity.vx * nx + entity.vy * ny;
+        if (dot < 0) {
+          entity.vx -= 2 * dot * nx;
+          entity.vy -= 2 * dot * ny;
+        }
+      } else {
+        // Remove inward velocity so player slides smoothly along moving walls
+        const dot = entity.vx * nx + entity.vy * ny;
+        if (dot < 0) {
+          entity.vx -= dot * nx;
+          entity.vy -= dot * ny;
+        }
+      }
+    }
+  }
+
+  function drawBarriers() {
+    for (const bar of barriers) {
+      const left = bar.x - bar.w / 2;
+      const top = bar.y - bar.h / 2;
+      ctx.save();
+      ctx.shadowColor = bar.color;
+      ctx.shadowBlur = 14;
+
+      // Dark metallic bar body with glowing neon border
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = bar.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(left, top, bar.w, bar.h, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner animated energy stripe
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.beginPath();
+      ctx.roundRect(left + 3, top + 3, bar.w - 6, bar.h - 6, 4);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
 
   function drawBackground() {
     // Vibrant multi-stop arcade gradient backdrop
@@ -1482,6 +1656,7 @@
     }
 
     drawBackground();
+    drawBarriers();
     drawMagnetField();
     drawPowerups();
     drawCoins();
