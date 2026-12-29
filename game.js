@@ -15,6 +15,10 @@
   const powerupBar = document.getElementById('powerupBar');
 
   const startOverlay = document.getElementById('startOverlay');
+  const levelCompleteOverlay = document.getElementById('levelCompleteOverlay');
+  const continueBtn = document.getElementById('continueBtn');
+  const lvlScoreVal = document.getElementById('lvlScoreVal');
+  const lvlCoinsVal = document.getElementById('lvlCoinsVal');
   const pauseOverlay = document.getElementById('pauseOverlay');
   const gameOverOverlay = document.getElementById('gameOverOverlay');
 
@@ -462,8 +466,36 @@
     initGame();
     state = 'playing';
     startOverlay.classList.add('hidden');
+    levelCompleteOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
+  }
+
+  function showLevel1Complete() {
+    state = 'levelcomplete';
+    lvlScoreVal.textContent = score.toLocaleString();
+    lvlCoinsVal.textContent = coinsCollected.toLocaleString();
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(STORAGE_KEY, String(bestScore));
+    }
+    sfxPowerup();
+    levelCompleteOverlay.classList.remove('hidden');
+    updateHUD();
+  }
+
+  function continueFromLevel1() {
+    ensureAudio();
+    levelCompleteOverlay.classList.add('hidden');
+    state = 'playing';
+    wave = 2;
+    waveTimer = 0;
+    player.invuln = 1.2;
+    spawnPopup(width / 2, height * 0.28, 'WAVE 2!', '#22d3ee', 28);
+    rings.push({ x: player.x, y: player.y, r: 20, maxR: 260, color: '#22d3ee', life: 0.6 });
+    spawnCoin(true);
+    if (bombs.length < 4) spawnBomb();
+    updateHUD();
   }
 
   function togglePause() {
@@ -644,6 +676,7 @@
   }
 
   startBtn.addEventListener('click', startGame);
+  if (continueBtn) continueBtn.addEventListener('click', continueFromLevel1);
   resumeBtn.addEventListener('click', togglePause);
   restartPauseBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
@@ -677,6 +710,11 @@
     // Wave progression
     waveTimer += dt;
     if (waveTimer >= 16) {
+      if (wave === 1) {
+        waveTimer = 0;
+        showLevel1Complete();
+        return;
+      }
       waveTimer = 0;
       wave++;
       spawnPopup(width / 2, height * 0.28, `WAVE ${wave}!`, '#22d3ee', 28);
