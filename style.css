@@ -182,6 +182,81 @@ canvas {
   z-index: 4;
 }
 
+/* Mobile Touch Controls */
+.touch-controls {
+  position: absolute;
+  inset: auto 18px 18px 18px;
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.touch-controls.active {
+  display: flex;
+}
+
+.joystick-base {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.55);
+  border: 2px solid rgba(34, 211, 238, 0.45);
+  box-shadow: inset 0 0 18px rgba(34, 211, 238, 0.15);
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.joystick-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #67e8f9, #0284c7);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transform: translate(0px, 0px);
+  pointer-events: none;
+}
+
+.touch-surge-btn {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px solid #fde047;
+  background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706);
+  color: #0b1120;
+  font-size: 20px;
+  font-weight: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.45);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.touch-surge-btn span {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.touch-surge-btn:active {
+  transform: scale(0.92);
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 768px) {
+  .touch-controls {
+    display: flex;
+  }
+}
+
 .powerup-pill {
   background: rgba(15, 23, 42, 0.88);
   border: 1px solid var(--border);

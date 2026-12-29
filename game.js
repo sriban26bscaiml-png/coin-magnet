@@ -35,6 +35,9 @@
   const finalCoins = document.getElementById('finalCoins');
   const finalCombo = document.getElementById('finalCombo');
   const newBestBanner = document.getElementById('newBestBanner');
+  const joystickBase = document.getElementById('joystickBase');
+  const joystickKnob = document.getElementById('joystickKnob');
+  const touchSurgeBtn = document.getElementById('touchSurgeBtn');
 
   // ---------- Sound Engine (Web Audio API) ----------
   const STORAGE_KEY = 'coin_magnet_best_v1';
@@ -174,6 +177,10 @@
   let pointerActive = false;
   let pointerX = 400;
   let pointerY = 250;
+  let joyActive = false;
+  let joyX = 0;
+  let joyY = 0;
+  let joyTouchId = null;
 
   function initGame() {
     score = 0;
@@ -493,6 +500,77 @@
     pointerActive = false;
   });
 
+  // Mobile Virtual Joystick & Surge Button
+  function updateJoystick(clientX, clientY) {
+    const rect = joystickBase.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) {
+      dx = (dx / d) * maxR;
+      dy = (dy / d) * maxR;
+    }
+    joyX = dx / maxR;
+    joyY = dy / maxR;
+    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+
+  function resetJoystick() {
+    joyActive = false;
+    joyTouchId = null;
+    joyX = 0;
+    joyY = 0;
+    if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  if (joystickBase) {
+    joystickBase.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      const t = e.changedTouches[0];
+      joyActive = true;
+      joyTouchId = t.identifier;
+      pointerActive = false;
+      updateJoystick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    joystickBase.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          updateJoystick(t.clientX, t.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    joystickBase.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    });
+    joystickBase.addEventListener('touchcancel', resetJoystick);
+  }
+
+  if (touchSurgeBtn) {
+    touchSurgeBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      triggerSurge();
+    }, { passive: false });
+    touchSurgeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      triggerSurge();
+    });
+  }
+
   function syncSoundUI() {
     const isMuted = muted || masterVolume <= 0;
     muteBtn.textContent = isMuted ? '🔇' : '🔊';
@@ -582,6 +660,10 @@
       const len = Math.hypot(ix, iy);
       targetVx = (ix / len) * player.speed;
       targetVy = (iy / len) * player.speed;
+    } else if (joyActive && (Math.abs(joyX) > 0.08 || Math.abs(joyY) > 0.08)) {
+      pointerActive = false;
+      targetVx = joyX * player.speed;
+      targetVy = joyY * player.speed;
     } else if (pointerActive) {
       const dx = pointerX - player.x;
       const dy = pointerY - player.y;
