@@ -567,7 +567,9 @@
       if (bombs.length < 2 + Math.min(wave, 8)) spawnBomb();
     }
 
-    // Player Movement (Keyboard overrides pointer when pressed)
+    // Player Movement (Keyboard overrides pointer when pressed) with smooth easing
+    let targetVx = 0;
+    let targetVy = 0;
     let ix = 0;
     let iy = 0;
     if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1;
@@ -578,21 +580,33 @@
     if (ix !== 0 || iy !== 0) {
       pointerActive = false;
       const len = Math.hypot(ix, iy);
-      player.vx = (ix / len) * player.speed;
-      player.vy = (iy / len) * player.speed;
-      player.x += player.vx * dt;
-      player.y += player.vy * dt;
-      player.angle = Math.atan2(player.vy, player.vx);
+      targetVx = (ix / len) * player.speed;
+      targetVy = (iy / len) * player.speed;
     } else if (pointerActive) {
       const dx = pointerX - player.x;
       const dy = pointerY - player.y;
       const d = Math.hypot(dx, dy);
-      if (d > 4) {
-        const move = Math.min(d, player.speed * 1.15 * dt);
-        player.x += (dx / d) * move;
-        player.y += (dy / d) * move;
-        player.angle = Math.atan2(dy, dx);
+      if (d > 6) {
+        const pull = Math.min(1, d / 75);
+        targetVx = (dx / d) * player.speed * 1.15 * pull;
+        targetVy = (dy / d) * player.speed * 1.15 * pull;
       }
+    }
+
+    const smooth = 1 - Math.exp(-12 * dt);
+    player.vx += (targetVx - player.vx) * smooth;
+    player.vy += (targetVy - player.vy) * smooth;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Smoothly rotate horseshoe magnet toward movement direction
+    const spd = Math.hypot(player.vx, player.vy);
+    if (spd > 18) {
+      const targetAngle = Math.atan2(player.vy, player.vx);
+      let diff = targetAngle - player.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      player.angle += diff * (1 - Math.exp(-14 * dt));
     }
 
     // Clamp player to arena
@@ -1070,8 +1084,14 @@
   }
 
   function drawPlayer() {
+    const spd = Math.hypot(player.vx, player.vy);
+    const speedRatio = Math.min(1, spd / player.speed);
+    const bob = Math.sin(gameTime * (5 + speedRatio * 7)) * (1.2 + speedRatio * 1.5);
+    const stretch = 1 + speedRatio * 0.08 + (surgeActiveTime > 0 ? 0.14 : 0);
+    const squash = 1 / Math.sqrt(stretch);
+
     ctx.save();
-    ctx.translate(player.x, player.y);
+    ctx.translate(player.x, player.y + bob);
 
     if (player.invuln > 0 && Math.floor(gameTime * 16) % 2 === 0) {
       ctx.globalAlpha = 0.45;
@@ -1083,42 +1103,83 @@
       ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, player.r + 10, 0, Math.PI * 2);
+      ctx.arc(0, 0, player.r + 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
-    // Core glow
-    ctx.shadowColor = surgeActiveTime > 0 ? '#fbbf24' : '#22d3ee';
-    ctx.shadowBlur = surgeActiveTime > 0 ? 28 : 18;
+    // Soft ground/ambient glow under magnet
+    ctx.shadowColor = surgeActiveTime > 0 ? '#fbbf24' : '#38bdf8';
+    ctx.shadowBlur = surgeActiveTime > 0 ? 28 : 16;
 
-    // Player disc
-    const coreGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, player.r);
-    coreGrad.addColorStop(0, '#ffffff');
-    coreGrad.addColorStop(0.4, '#38bdf8');
-    coreGrad.addColorStop(1, '#0284c7');
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // U-shaped magnet symbol drawn neatly inside
-    ctx.shadowBlur = 0;
+    // Rotate & apply smooth squash-and-stretch along movement axis
     ctx.rotate(player.angle);
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 4.5;
+    ctx.scale(stretch, squash);
+
+    const armLen = 14;
+    const archR = 11.5;
+    const thickness = 8.5;
+
     ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+
+    // Outer dark outline for crisp arcade readability
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = thickness + 4;
     ctx.beginPath();
-    ctx.arc(0, 0, 8, Math.PI * 0.55, Math.PI * 1.45);
+    ctx.moveTo(armLen - 2, -archR);
+    ctx.lineTo(-4, -archR);
+    ctx.arc(-4, 0, archR, -Math.PI / 2, Math.PI / 2, true);
+    ctx.lineTo(armLen - 2, archR);
     ctx.stroke();
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 4.5;
+
+    // Top half: RED (North pole)
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = thickness;
     ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.lineTo(8, -8);
-    ctx.moveTo(0, 8);
-    ctx.lineTo(8, 8);
+    ctx.moveTo(armLen - 6, -archR);
+    ctx.lineTo(-4, -archR);
+    ctx.arc(-4, 0, archR, -Math.PI / 2, Math.PI, true);
     ctx.stroke();
+
+    // Bottom half: BLUE (South pole)
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = thickness;
+    ctx.beginPath();
+    ctx.arc(-4, 0, archR, Math.PI, Math.PI / 2, true);
+    ctx.lineTo(armLen - 6, archR);
+    ctx.stroke();
+
+    // Metallic silver pole tips
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(armLen - 7, -archR - thickness / 2, 7, thickness);
+    ctx.fillRect(armLen - 7, archR - thickness / 2, 7, thickness);
+
+    // Subtle specular highlight strips on red & blue arms
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(armLen - 8, -archR - 2);
+    ctx.lineTo(-4, -archR - 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(armLen - 8, archR - 2);
+    ctx.lineTo(-4, archR - 2);
+    ctx.stroke();
+
+    // Spark arc between tips when pulling coins or surging
+    const pullingAny = coins.some((c) => c.pulled);
+    if (pullingAny || surgeActiveTime > 0 || superMagnetTime > 0) {
+      ctx.strokeStyle = surgeActiveTime > 0 ? '#fde047' : '#67e8f9';
+      ctx.lineWidth = surgeActiveTime > 0 ? 2.4 : 1.5;
+      ctx.beginPath();
+      const midX = armLen + 2 + Math.sin(gameTime * 35) * 3;
+      ctx.moveTo(armLen, -archR);
+      ctx.quadraticCurveTo(midX, Math.cos(gameTime * 28) * 3, armLen, archR);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
