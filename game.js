@@ -751,22 +751,26 @@
       powerupSpawnTimer = rand(9, 14);
     }
 
-    // Magnet & Coins Update
+    // Magnet & Coins Update — pull coins directly toward the horseshoe magnet's open poles
     const magRadius = currentMagnetRadius();
     const magForce = currentMagnetForce();
+    const poleX = player.x + Math.cos(player.angle) * 10;
+    const poleY = player.y + Math.sin(player.angle) * 10;
 
     for (let i = coins.length - 1; i >= 0; i--) {
       const c = coins[i];
       c.phase += dt * 4.5;
-      const dx = player.x - c.x;
-      const dy = player.y - c.y;
+      const dx = poleX - c.x;
+      const dy = poleY - c.y;
       const d = Math.hypot(dx, dy);
 
       if (d < magRadius && d > 1) {
         c.pulled = true;
-        const strength = (1 - d / magRadius) * magForce + (surgeActiveTime > 0 ? 450 : 120);
-        c.vx += (dx / d) * strength * dt * 2.1;
-        c.vy += (dy / d) * strength * dt * 2.1;
+        // Stronger inverse-distance attraction as coins get closer to the magnet
+        const closeness = 1 - d / magRadius;
+        const accel = (0.35 + closeness * closeness * 1.9) * magForce + (surgeActiveTime > 0 ? 520 : 160);
+        c.vx += (dx / d) * accel * dt * 2.4;
+        c.vy += (dy / d) * accel * dt * 2.4;
       } else {
         c.pulled = false;
       }
@@ -1053,15 +1057,19 @@
     ctx.stroke();
     ctx.restore();
 
-    // Magnetic tether lines to pulled coins
-    ctx.lineWidth = 1.4;
+    // Magnetic tether lines to pulled coins (brighter & thicker when closer)
+    const poleX = player.x + Math.cos(player.angle) * 11;
+    const poleY = player.y + Math.sin(player.angle) * 11;
     for (const c of coins) {
       if (!c.pulled) continue;
+      const d = dist(poleX, poleY, c.x, c.y);
+      const closeness = Math.max(0.15, 1 - d / rad);
+      ctx.lineWidth = 1.1 + closeness * 2.2;
       ctx.strokeStyle = surgeActiveTime > 0
-        ? 'rgba(251, 191, 36, 0.42)'
-        : 'rgba(34, 211, 238, 0.32)';
+        ? `rgba(253, 224, 71, ${0.28 + closeness * 0.52})`
+        : `rgba(103, 232, 249, ${0.22 + closeness * 0.48})`;
       ctx.beginPath();
-      ctx.moveTo(player.x, player.y);
+      ctx.moveTo(poleX, poleY);
       ctx.lineTo(c.x, c.y);
       ctx.stroke();
     }
