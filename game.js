@@ -490,11 +490,36 @@
     state = 'playing';
     wave = 2;
     waveTimer = 0;
-    player.invuln = 1.2;
-    spawnPopup(width / 2, height * 0.28, 'WAVE 2!', '#22d3ee', 28);
-    rings.push({ x: player.x, y: player.y, r: 20, maxR: 260, color: '#22d3ee', life: 0.6 });
+    player.invuln = 1.6;
+    bombSpawnTimer = 3.8;
+    coinSpawnTimer = 0.2;
+
+    // Seed an exciting Level 2 wave with extra golden coins
+    const outerR = Math.min(width, height) * 0.34;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      coins.push({
+        x: Math.min(Math.max(width / 2 + Math.cos(a) * outerR, ARENA_PAD + 24), width - ARENA_PAD - 24),
+        y: Math.min(Math.max(height / 2 + Math.sin(a) * outerR, ARENA_PAD + 24), height - ARENA_PAD - 24),
+        vx: 0,
+        vy: 0,
+        r: 11,
+        type: 'gold',
+        value: 10,
+        color: '#fbbf24',
+        phase: i * 0.5,
+        pulled: false
+      });
+    }
     spawnCoin(true);
-    if (bombs.length < 4) spawnBomb();
+
+    // Increase electrical hazards for Level 2 (with fair spawn warnings)
+    while (bombs.length < 4) {
+      spawnBomb();
+    }
+
+    spawnPopup(width / 2, height * 0.24, 'LEVEL 2 — HIGH VOLTAGE!', '#f472b6', 26);
+    rings.push({ x: player.x, y: player.y, r: 20, maxR: 280, color: '#f472b6', life: 0.65 });
     updateHUD();
   }
 
@@ -773,19 +798,19 @@
     player.x = Math.min(Math.max(player.x, player.r + ARENA_PAD + 4), width - player.r - ARENA_PAD - 4);
     player.y = Math.min(Math.max(player.y, player.r + ARENA_PAD + 4), height - player.r - ARENA_PAD - 4);
 
-    // Spawners (Level 1 is extra generous with coins and gentle with hazards)
+    // Spawners (Level 1 easy, Level 2 more coins & higher electrical hazard pressure)
     coinSpawnTimer -= dt;
-    const maxCoins = wave === 1 ? 30 : Math.min(28, 16 + wave * 2);
+    const maxCoins = wave === 1 ? 30 : wave === 2 ? 36 : Math.min(36, 20 + wave * 2);
     if (coinSpawnTimer <= 0 && coins.length < maxCoins) {
       spawnCoin();
-      coinSpawnTimer = wave === 1 ? 0.35 : Math.max(0.32, 0.72 - wave * 0.03);
+      coinSpawnTimer = wave === 1 ? 0.35 : wave === 2 ? 0.28 : Math.max(0.25, 0.72 - wave * 0.03);
     }
 
     bombSpawnTimer -= dt;
-    const maxBombs = wave === 1 ? 2 : Math.min(11, 3 + Math.floor(wave * 0.9));
+    const maxBombs = wave === 1 ? 2 : wave === 2 ? 5 : Math.min(11, 3 + Math.floor(wave * 0.9));
     if (bombSpawnTimer <= 0 && bombs.length < maxBombs) {
       spawnBomb();
-      bombSpawnTimer = wave === 1 ? 9.5 : Math.max(2.6, 5.8 - wave * 0.25);
+      bombSpawnTimer = wave === 1 ? 9.5 : wave === 2 ? 3.8 : Math.max(2.4, 5.8 - wave * 0.25);
     }
 
     powerupSpawnTimer -= dt;
