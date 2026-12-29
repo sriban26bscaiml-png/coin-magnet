@@ -221,16 +221,16 @@
     rings = [];
 
     coinSpawnTimer = 0;
-    bombSpawnTimer = 1.6;
-    powerupSpawnTimer = 7.5;
+    bombSpawnTimer = 7.5; // Generous breathing room on Level 1
+    powerupSpawnTimer = 6.5;
 
-    // Seed golden collectible coins at varied positions across the entire arena
+    // Seed an abundant, welcoming Level 1 layout of golden coins
     const patterns = [
       // Four quadrant golden coin clusters
-      [width * 0.18, height * 0.24], [width * 0.23, height * 0.2], [width * 0.28, height * 0.24],
-      [width * 0.72, height * 0.24], [width * 0.77, height * 0.2], [width * 0.82, height * 0.24],
-      [width * 0.18, height * 0.76], [width * 0.23, height * 0.8], [width * 0.28, height * 0.76],
-      [width * 0.72, height * 0.76], [width * 0.77, height * 0.8], [width * 0.82, height * 0.76]
+      [width * 0.16, height * 0.24], [width * 0.21, height * 0.19], [width * 0.26, height * 0.24], [width * 0.21, height * 0.29],
+      [width * 0.74, height * 0.24], [width * 0.79, height * 0.19], [width * 0.84, height * 0.24], [width * 0.79, height * 0.29],
+      [width * 0.16, height * 0.76], [width * 0.21, height * 0.71], [width * 0.26, height * 0.76], [width * 0.21, height * 0.81],
+      [width * 0.74, height * 0.76], [width * 0.79, height * 0.71], [width * 0.84, height * 0.76], [width * 0.79, height * 0.81]
     ];
     for (const [cx, cy] of patterns) {
       coins.push({
@@ -246,10 +246,10 @@
         pulled: false
       });
     }
-    // Outer ring of golden coins around the center
+    // Wide outer ring of 10 golden coins around the center
     const ringR = Math.min(width, height) * 0.28;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
       coins.push({
         x: width / 2 + Math.cos(a) * ringR,
         y: height / 2 + Math.sin(a) * ringR,
@@ -259,11 +259,13 @@
         type: 'gold',
         value: 10,
         color: '#fbbf24',
-        phase: i * 0.8,
+        phase: i * 0.6,
         pulled: false
       });
     }
+    // Friendly Level 1 start: only 1 slow electrical hazard
     spawnBomb();
+    spawnPopup(width / 2, height * 0.22, 'LEVEL 1 — EASY START!', '#22d3ee', 24);
 
     updateHUD();
   }
@@ -360,7 +362,7 @@
       y = rand(margin, height - margin);
       if (dist(x, y, player.x, player.y) > 150) break;
     }
-    const baseSpeed = 65 + wave * 12;
+    const baseSpeed = wave === 1 ? 42 : 62 + wave * 12;
     const ang = Math.random() * Math.PI * 2;
     bombs.push({
       x,
@@ -368,7 +370,7 @@
       vx: Math.cos(ang) * baseSpeed,
       vy: Math.sin(ang) * baseSpeed,
       r: 15,
-      warn: 1.0, // 1 second spawn warning before dangerous
+      warn: wave === 1 ? 1.4 : 1.0, // Extra warning time on Level 1
       spin: 0
     });
   }
@@ -733,19 +735,19 @@
     player.x = Math.min(Math.max(player.x, player.r + ARENA_PAD + 4), width - player.r - ARENA_PAD - 4);
     player.y = Math.min(Math.max(player.y, player.r + ARENA_PAD + 4), height - player.r - ARENA_PAD - 4);
 
-    // Spawners
+    // Spawners (Level 1 is extra generous with coins and gentle with hazards)
     coinSpawnTimer -= dt;
-    const maxCoins = Math.min(28, 16 + wave * 2);
+    const maxCoins = wave === 1 ? 30 : Math.min(28, 16 + wave * 2);
     if (coinSpawnTimer <= 0 && coins.length < maxCoins) {
       spawnCoin();
-      coinSpawnTimer = Math.max(0.32, 0.72 - wave * 0.03);
+      coinSpawnTimer = wave === 1 ? 0.35 : Math.max(0.32, 0.72 - wave * 0.03);
     }
 
     bombSpawnTimer -= dt;
-    const maxBombs = Math.min(11, 3 + Math.floor(wave * 0.9));
+    const maxBombs = wave === 1 ? 2 : Math.min(11, 3 + Math.floor(wave * 0.9));
     if (bombSpawnTimer <= 0 && bombs.length < maxBombs) {
       spawnBomb();
-      bombSpawnTimer = Math.max(2.6, 5.8 - wave * 0.25);
+      bombSpawnTimer = wave === 1 ? 9.5 : Math.max(2.6, 5.8 - wave * 0.25);
     }
 
     powerupSpawnTimer -= dt;
