@@ -789,8 +789,10 @@
       if (c.y < c.r + 6) { c.y = c.r + 6; c.vy = Math.abs(c.vy); }
       if (c.y > height - c.r - 6) { c.y = height - c.r - 6; c.vy = -Math.abs(c.vy); }
 
-      // Collect check
-      if (d < player.r + c.r + 4) {
+      // Accurate collision check (against both magnet body & open poles to prevent fast-coin tunneling)
+      const distToCenter = Math.hypot(player.x - c.x, player.y - c.y);
+      const hitRadius = player.r + c.r + 2;
+      if (d < hitRadius || distToCenter < hitRadius) {
         coins.splice(i, 1);
         coinsCollected++;
         const pts = c.value * combo;
