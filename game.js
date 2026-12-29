@@ -139,6 +139,7 @@
   let lives = 3;
   let shakeTime = 0;
   let shakeMag = 0;
+  let flashTime = 0;
   let gameTime = 0;
 
   let surgeCooldown = 0;
@@ -193,6 +194,7 @@
     lives = 3;
     shakeTime = 0;
     shakeMag = 0;
+    flashTime = 0;
     gameTime = 0;
     surgeCooldown = 0;
     surgeActiveTime = 0;
@@ -650,6 +652,7 @@
   function update(dt) {
     gameTime += dt;
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+    if (flashTime > 0) flashTime = Math.max(0, flashTime - dt);
 
     if (state !== 'playing') return;
 
@@ -866,25 +869,34 @@
       if (b.y < b.r + 6) { b.y = b.r + 6; b.vy = Math.abs(b.vy); }
       if (b.y > height - b.r - 6) { b.y = height - b.r - 6; b.vy = -Math.abs(b.vy); }
 
-      // Player collision
-      if (dist(player.x, player.y, b.x, b.y) < player.r + b.r - 3) {
+      // Accurate electrical hazard collision (against magnet body & pole midpoint)
+      const hitDistCenter = dist(player.x, player.y, b.x, b.y);
+      const hitDistPole = dist(poleX, poleY, b.x, b.y);
+      const hazardHitRadius = player.r + b.r - 2;
+      if (hitDistCenter < hazardHitRadius || hitDistPole < hazardHitRadius - 2) {
         bombs.splice(i, 1);
         if (shieldTime > 0) {
           shieldTime = 0;
-          player.invuln = 0.8;
+          player.invuln = 0.9;
           sfxShieldBreak();
-          addShake(7, 0.2);
-          spawnParticles(b.x, b.y, '#34d399', 18, 200);
-          spawnPopup(player.x, player.y - 24, 'SHIELD SAVED!', '#34d399', 17);
+          addShake(8, 0.22);
+          rings.push({ x: player.x, y: player.y, r: player.r, maxR: 130, color: '#34d399', life: 0.45 });
+          spawnParticles(b.x, b.y, '#34d399', 20, 220);
+          spawnPopup(player.x, player.y - 26, 'SHIELD SAVED!', '#34d399', 17);
         } else if (player.invuln <= 0) {
           lives--;
           combo = 1;
           comboTimer = 0;
           player.invuln = 1.6;
+          flashTime = 0.24;
           sfxHit();
-          addShake(12, 0.35);
-          spawnParticles(player.x, player.y, '#f43f5e', 26, 240);
-          spawnPopup(player.x, player.y - 24, '-1 LIFE', '#f43f5e', 18);
+          addShake(14, 0.38);
+          rings.push({ x: player.x, y: player.y, r: 10, maxR: 170, color: '#fef08a', life: 0.45 });
+          rings.push({ x: player.x, y: player.y, r: 6, maxR: 120, color: '#38bdf8', life: 0.35 });
+          spawnParticles(player.x, player.y, '#fef08a', 18, 260);
+          spawnParticles(player.x, player.y, '#38bdf8', 14, 210);
+          spawnParticles(player.x, player.y, '#f43f5e', 14, 190);
+          spawnPopup(player.x, player.y - 26, lives > 0 ? '⚡ ZAPPED! -1 LIFE' : '⚡ SHORT CIRCUIT!', '#fde047', 18);
           if (lives <= 0) {
             endGame();
             return;
@@ -1411,6 +1423,12 @@
     drawBombs();
     drawPlayer();
     drawEffects();
+
+    // Brief electric shock screen flash on hazard hit
+    if (flashTime > 0) {
+      ctx.fillStyle = `rgba(254, 240, 138, ${Math.min(0.42, flashTime * 1.6)})`;
+      ctx.fillRect(-20, -20, width + 40, height + 40);
+    }
 
     ctx.restore();
   }
