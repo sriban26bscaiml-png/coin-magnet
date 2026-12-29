@@ -795,7 +795,7 @@
       if (d < hitRadius || distToCenter < hitRadius) {
         coins.splice(i, 1);
         coinsCollected++;
-        const pts = c.value * combo;
+        const pts = 10;
         score += pts;
 
         if (comboTimer > 0) {
@@ -807,7 +807,7 @@
         comboTimer = COMBO_DURATION;
 
         spawnParticles(c.x, c.y, c.color, c.type === 'gem' ? 16 : 9, c.type === 'gem' ? 180 : 130);
-        spawnPopup(c.x, c.y - 8, `+${pts}`, c.color, c.type === 'gem' ? 17 : 14);
+        spawnPopup(c.x, c.y - 8, `+${pts}`, c.color, 15);
         if (c.type === 'gem') sfxGem(); else sfxCoin(combo);
       }
     }
