@@ -222,9 +222,44 @@
     bombSpawnTimer = 1.6;
     powerupSpawnTimer = 7.5;
 
-    // Seed initial coins in an inviting ring
-    for (let i = 0; i < 14; i++) {
-      spawnCoin();
+    // Seed golden collectible coins at varied positions across the entire arena
+    const patterns = [
+      // Four quadrant golden coin clusters
+      [width * 0.18, height * 0.24], [width * 0.23, height * 0.2], [width * 0.28, height * 0.24],
+      [width * 0.72, height * 0.24], [width * 0.77, height * 0.2], [width * 0.82, height * 0.24],
+      [width * 0.18, height * 0.76], [width * 0.23, height * 0.8], [width * 0.28, height * 0.76],
+      [width * 0.72, height * 0.76], [width * 0.77, height * 0.8], [width * 0.82, height * 0.76]
+    ];
+    for (const [cx, cy] of patterns) {
+      coins.push({
+        x: Math.min(Math.max(cx, ARENA_PAD + 24), width - ARENA_PAD - 24),
+        y: Math.min(Math.max(cy, ARENA_PAD + 24), height - ARENA_PAD - 24),
+        vx: 0,
+        vy: 0,
+        r: 11,
+        type: 'gold',
+        value: 10,
+        color: '#fbbf24',
+        phase: Math.random() * Math.PI * 2,
+        pulled: false
+      });
+    }
+    // Outer ring of golden coins around the center
+    const ringR = Math.min(width, height) * 0.28;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      coins.push({
+        x: width / 2 + Math.cos(a) * ringR,
+        y: height / 2 + Math.sin(a) * ringR,
+        vx: 0,
+        vy: 0,
+        r: 11,
+        type: 'gold',
+        value: 10,
+        color: '#fbbf24',
+        phase: i * 0.8,
+        pulled: false
+      });
     }
     spawnBomb();
 
@@ -1069,18 +1104,33 @@
         ctx.closePath();
         ctx.fill();
       } else {
-        // Spinning gold coin
-        const scaleX = 0.72 + Math.abs(Math.sin(c.phase * 0.7)) * 0.28;
+        // Gleaming spinning golden coin
+        const scaleX = 0.74 + Math.abs(Math.sin(c.phase * 0.7)) * 0.26;
         ctx.scale(scaleX, 1);
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(0, 0, c.r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#fde68a';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, c.r - 3, 0, Math.PI * 2);
         ctx.stroke();
+
+        // Bright golden face & inner rim
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(0, 0, c.r - 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, c.r - 3.6, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Specular glint
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(-c.r * 0.28, -c.r * 0.28, 2.2, 1.3, -0.6, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }
