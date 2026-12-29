@@ -10,6 +10,10 @@
   const comboVal = document.getElementById('comboVal');
   const comboBar = document.getElementById('comboBar');
   const waveVal = document.getElementById('waveVal');
+  const timerCard = document.getElementById('timerCard');
+  const timerVal = document.getElementById('timerVal');
+  const goalCard = document.getElementById('goalCard');
+  const goalVal = document.getElementById('goalVal');
   const livesVal = document.getElementById('livesVal');
   const surgeBar = document.getElementById('surgeBar');
   const powerupBar = document.getElementById('powerupBar');
@@ -140,6 +144,10 @@
   const COMBO_DURATION = 2.6;
   let wave = 1;
   let waveTimer = 0;
+  let level2TimeLeft = 45;
+  let level2CoinsCollected = 0;
+  const LEVEL2_TIME = 45;
+  const LEVEL2_GOAL = 20;
   let lives = 3;
   let shakeTime = 0;
   let shakeMag = 0;
@@ -196,6 +204,8 @@
     comboTimer = 0;
     wave = 1;
     waveTimer = 0;
+    level2TimeLeft = LEVEL2_TIME;
+    level2CoinsCollected = 0;
     lives = 3;
     shakeTime = 0;
     shakeMag = 0;
@@ -444,6 +454,17 @@
     comboVal.textContent = `x${combo}`;
     comboBar.style.width = `${Math.max(0, (comboTimer / COMBO_DURATION) * 100)}%`;
     waveVal.textContent = wave;
+    if (timerCard && goalCard) {
+      const showL2 = wave === 2 && state === 'playing';
+      timerCard.classList.toggle('hidden', !showL2);
+      goalCard.classList.toggle('hidden', !showL2);
+      if (showL2) {
+        const secs = Math.max(0, Math.ceil(level2TimeLeft));
+        timerVal.textContent = `${secs}s`;
+        timerVal.classList.toggle('timer-danger', secs <= 10);
+        goalVal.textContent = `${level2CoinsCollected}/${LEVEL2_GOAL}`;
+      }
+    }
     livesVal.textContent = lives > 0 ? '♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)) : '♡♡♡';
 
     const surgeReady = 1 - surgeCooldown / SURGE_MAX_COOLDOWN;
@@ -492,6 +513,8 @@
     state = 'playing';
     wave = 2;
     waveTimer = 0;
+    level2TimeLeft = LEVEL2_TIME;
+    level2CoinsCollected = 0;
     player.invuln = 1.6;
     bombSpawnTimer = 3.8;
     coinSpawnTimer = 0.2;
@@ -737,20 +760,30 @@
       }
     }
 
-    // Wave progression
-    waveTimer += dt;
-    if (waveTimer >= 16) {
-      if (wave === 1) {
-        waveTimer = 0;
-        showLevel1Complete();
+    // Wave / Level progression
+    if (wave === 2) {
+      level2TimeLeft -= dt;
+      if (level2TimeLeft <= 0) {
+        level2TimeLeft = 0;
+        spawnPopup(width / 2, height * 0.35, "TIME'S UP!", '#f43f5e', 30);
+        endGame();
         return;
       }
-      waveTimer = 0;
-      wave++;
-      spawnPopup(width / 2, height * 0.28, `WAVE ${wave}!`, '#22d3ee', 28);
-      rings.push({ x: player.x, y: player.y, r: 20, maxR: 260, color: '#22d3ee', life: 0.6 });
-      spawnCoin(true);
-      if (bombs.length < 2 + Math.min(wave, 8)) spawnBomb();
+    } else {
+      waveTimer += dt;
+      if (waveTimer >= 16) {
+        if (wave === 1) {
+          waveTimer = 0;
+          showLevel1Complete();
+          return;
+        }
+        waveTimer = 0;
+        wave++;
+        spawnPopup(width / 2, height * 0.28, `WAVE ${wave}!`, '#22d3ee', 28);
+        rings.push({ x: player.x, y: player.y, r: 20, maxR: 260, color: '#22d3ee', life: 0.6 });
+        spawnCoin(true);
+        if (bombs.length < 2 + Math.min(wave, 8)) spawnBomb();
+      }
     }
 
     // Player Movement (Keyboard overrides pointer when pressed) with smooth easing
@@ -881,6 +914,20 @@
         coinsCollected++;
         const pts = 10;
         score += pts;
+
+        // Track Level 2 coin goal completion before countdown expires
+        if (wave === 2) {
+          level2CoinsCollected++;
+          if (level2CoinsCollected >= LEVEL2_GOAL) {
+            sfxPowerup();
+            wave = 3;
+            waveTimer = 0;
+            score += Math.ceil(level2TimeLeft) * 5;
+            spawnPopup(width / 2, height * 0.26, 'LEVEL 2 COMPLETE! +TIME BONUS', '#34d399', 26);
+            rings.push({ x: player.x, y: player.y, r: 20, maxR: 320, color: '#34d399', life: 0.7 });
+            updateHUD();
+          }
+        }
 
         if (comboTimer > 0) {
           combo = Math.min(10, combo + (c.type === 'gem' ? 2 : 1));

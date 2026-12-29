@@ -67,6 +67,18 @@ html, body {
   backdrop-filter: blur(8px);
 }
 
+.hud-card.hidden { display: none; }
+.timer-danger {
+  color: var(--danger) !important;
+  text-shadow: 0 0 14px rgba(244, 63, 94, 0.7);
+  animation: timerPulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes timerPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.1); }
+}
+
 .combo-card { min-width: 92px; }
 .surge-card { min-width: 118px; gap: 5px; }
 
