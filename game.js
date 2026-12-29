@@ -19,6 +19,11 @@
   const gameOverOverlay = document.getElementById('gameOverOverlay');
 
   const startBtn = document.getElementById('startBtn');
+  const startBestVal = document.getElementById('startBestVal');
+  const startMuteBtn = document.getElementById('startMuteBtn');
+  const startMuteIcon = document.getElementById('startMuteIcon');
+  const startMuteLabel = document.getElementById('startMuteLabel');
+  const volumeSlider = document.getElementById('volumeSlider');
   const resumeBtn = document.getElementById('resumeBtn');
   const restartPauseBtn = document.getElementById('restartPauseBtn');
   const restartBtn = document.getElementById('restartBtn');
@@ -34,6 +39,7 @@
   // ---------- Sound Engine (Web Audio API) ----------
   const STORAGE_KEY = 'coin_magnet_best_v1';
   let muted = false;
+  let masterVolume = 0.8;
   let audioCtx = null;
 
   function ensureAudio() {
@@ -47,7 +53,7 @@
   }
 
   function playTone(freq, duration, type = 'sine', volume = 0.09, slideTo = null) {
-    if (muted || !audioCtx) return;
+    if (muted || masterVolume <= 0 || !audioCtx) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -56,7 +62,7 @@
     if (slideTo !== null) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
     }
-    gain.gain.setValueAtTime(volume, now);
+    gain.gain.setValueAtTime(volume * masterVolume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -487,9 +493,37 @@
     pointerActive = false;
   });
 
+  function syncSoundUI() {
+    const isMuted = muted || masterVolume <= 0;
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    if (startMuteBtn) {
+      startMuteBtn.classList.toggle('muted', isMuted);
+      startMuteIcon.textContent = isMuted ? '🔇' : '🔊';
+      startMuteLabel.textContent = isMuted ? 'SFX OFF' : 'SFX ON';
+    }
+  }
+
   function toggleMute() {
+    ensureAudio();
     muted = !muted;
-    muteBtn.textContent = muted ? '🔇' : '🔊';
+    syncSoundUI();
+    if (!muted) sfxCoin(2);
+  }
+
+  if (startMuteBtn) {
+    startMuteBtn.addEventListener('click', toggleMute);
+  }
+
+  if (volumeSlider) {
+    volumeSlider.addEventListener('input', () => {
+      ensureAudio();
+      masterVolume = Number(volumeSlider.value) / 100;
+      if (masterVolume > 0 && muted) muted = false;
+      syncSoundUI();
+    });
+    volumeSlider.addEventListener('change', () => {
+      if (!muted && masterVolume > 0) sfxCoin(3);
+    });
   }
 
   startBtn.addEventListener('click', startGame);
@@ -1095,6 +1129,8 @@
   // Boot
   resizeCanvas();
   bestVal.textContent = bestScore.toLocaleString();
+  if (startBestVal) startBestVal.textContent = bestScore.toLocaleString();
+  syncSoundUI();
   initGame();
   requestAnimationFrame(loop);
 })();

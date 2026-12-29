@@ -55,25 +55,71 @@
 
       <!-- Start Overlay -->
       <div class="overlay" id="startOverlay">
-        <div class="panel">
-          <div class="magnet-badge" aria-hidden="true">🧲</div>
-          <h1 class="title">COIN <span>MAGNET</span></h1>
-          <p class="subtitle">Sweep the arena, chain massive combos, and dodge the mines.</p>
-
-          <div class="legend">
-            <div class="legend-item"><span class="dot coin-dot"></span> Coins &amp; Gems</div>
-            <div class="legend-item"><span class="dot mag-dot"></span> Super Magnet</div>
-            <div class="legend-item"><span class="dot shield-dot"></span> Shield</div>
-            <div class="legend-item"><span class="dot bomb-dot"></span> Hazard Mine</div>
+        <div class="panel start-panel">
+          <div class="start-top-bar">
+            <div class="best-pill">BEST <span id="startBestVal">0</span></div>
+            <div class="sound-control" aria-label="Sound controls">
+              <button class="sound-toggle-btn" id="startMuteBtn" type="button" aria-label="Toggle Sound">
+                <span id="startMuteIcon">🔊</span>
+                <span id="startMuteLabel">SFX ON</span>
+              </button>
+              <input type="range" id="volumeSlider" min="0" max="100" value="80" aria-label="Sound volume" />
+            </div>
           </div>
 
-          <div class="controls-hint">
-            <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> or <kbd>Mouse / Touch</kbd> to move</span>
-            <span><kbd>Space</kbd> / <kbd>Click</kbd> for Magnet Surge</span>
-            <span><kbd>P</kbd> Pause &nbsp;•&nbsp; <kbd>M</kbd> Mute</span>
+          <div class="emblem-wrap" aria-hidden="true">
+            <div class="emblem-ring"></div>
+            <div class="emblem-ring ring-2"></div>
+            <div class="magnet-badge">🧲</div>
           </div>
 
-          <button class="primary-btn" id="startBtn">PLAY</button>
+          <h1 class="title hero-title">COIN <span>MAGNET</span></h1>
+          <p class="subtitle">Pull the swarm, chain massive combos, and outmaneuver the mines.</p>
+
+          <button class="primary-btn play-hero-btn" id="startBtn" type="button">
+            <span class="btn-play-icon">▶</span> PLAY
+          </button>
+
+          <div class="instructions-card">
+            <div class="instructions-header">HOW TO PLAY</div>
+            <div class="instructions-grid">
+              <div class="inst-item">
+                <span class="inst-icon">🎮</span>
+                <div>
+                  <strong>Move</strong>
+                  <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> or Mouse</span>
+                </div>
+              </div>
+              <div class="inst-item">
+                <span class="inst-icon">⚡</span>
+                <div>
+                  <strong>Magnet Surge</strong>
+                  <span><kbd>Space</kbd> / Click to yank &amp; repel</span>
+                </div>
+              </div>
+              <div class="inst-item">
+                <span class="inst-icon">✨</span>
+                <div>
+                  <strong>Collectibles</strong>
+                  <span>Coins, Diamonds &amp; Gems boost combos</span>
+                </div>
+              </div>
+              <div class="inst-item">
+                <span class="inst-icon">💣</span>
+                <div>
+                  <strong>Hazards</strong>
+                  <span>Dodge mines; grab Shield &amp; Slow-Mo</span>
+                </div>
+              </div>
+            </div>
+            <div class="shortcut-strip">
+              <span><kbd>P</kbd> Pause</span>
+              <span>•</span>
+              <span><kbd>M</kbd> Mute</span>
+              <span>•</span>
+              <span><kbd>Space</kbd> Quick Start</span>
+            </div>
+          </div>
         </div>
       </div>
 
